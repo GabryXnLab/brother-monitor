@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# CLAUDE.md — brother-monitor
 
 ## Commands
 
@@ -33,20 +31,13 @@ The app is a **PyQt6 system tray monitor** for Brother printers. It polls a prin
 
 ### ⚠️ Connettività: USB *e* rete (non solo rete!)
 
-> **NON assumere che serva una stampante di rete.** Il caso d'uso principale è una stampante **collegata via USB**.
+> Non assumere che serva una stampante di rete: il caso d'uso principale è una stampante **collegata via USB**.
 >
 > Il driver di default `brother_http` interroga `http://localhost:60000`. Quella porta **non** è la stampante in rete: è il bridge **`ipp-usb`** (systemd service `ipp-usb.service`, demone `/sbin/ipp-usb`) che espone via HTTP su `localhost` l'interfaccia web di una stampante collegata in **USB** (IPP-over-USB, interfaccia `070104`). `ipp-usb` viene avviato automaticamente da una regola udev (`/usr/lib/udev/rules.d/71-ipp-usb.rules`) quando colleghi la stampante, e assegna la prima porta libera a partire da `60000`.
 >
 > Quindi: **USB → `ipp-usb` (localhost:60000) → driver `brother_http` → dati**. La modalità SNMP/rete (`driver: snmp`, campo `host`) è un'alternativa, non l'unico modo.
 >
-> **Questo progetto NON abilita la stampa** — fa solo monitoraggio (toner/drum/stato). La stampa vera e propria è compito di CUPS. Su OS moderni (CUPS 2.3+, verificato su Fedora 44) `ipp-usb` espone la stampante anche come endpoint **IPP Everywhere/AirPrint driverless** (`ipp://localhost:60000/ipp/print`, verificabile con `ipptool -tv http://localhost:60000/ipp/print get-printer-attributes.test` o `avahi-browse -art | grep -i brother`): se compare solo "Salva come PDF" nei dialoghi di stampa del browser, quasi sempre la stampante non è ancora registrata come coda CUPS (non basta che `ipp-usb` sia attivo). Si registra con:
-> ```bash
-> sudo lpadmin -p Brother -E -v "ipp://localhost:60000/ipp/print" -m everywhere
-> lpoptions -d Brother   # opzionale: default utente
-> ```
-> Nessun driver Brother proprietario necessario — `-m everywhere` usa il driver IPP Everywhere integrato in CUPS. Il campo `cups_printer` in `printer_monitor/config.py`/`config.yaml` (usato dal pulsante "Stampa pagina di test" in Impostazioni, `printer_monitor/main_window.py:_print_test_page`) deve corrispondere esattamente al nome coda scelto qui (`lpstat -p` per verificare).
->
-> **Qualità/DPI non selezionabile dal pannello di stampa "rapido" del browser (Chrome/Vivaldi/Chromium)**: non è un problema di CUPS o di questo progetto — quel pannello ha un set di campi fisso e hardcoded (formato carta, scala, fronte/retro), la qualità driver-specific non c'è mai stata su nessuna distro. Va usato "Stampa con dialogo di sistema" (`Ctrl+Shift+P`), dove `cupsPrintQuality` (Draft/Normal/High) è disponibile. **Non creare code CUPS duplicate per aggirarlo** (tentato e scartato l'2026-08-13: confonde l'elenco stampanti senza risolvere il vero limite). Se serve saltare il pannello rapido di default, esiste la policy Chromium `PrintPreviewDisabled` (non applicata di default, vedi README).
+> Il progetto non abilita la stampa (è compito di CUPS, che vede la stampante via `ipp-usb`). Registrazione della coda CUPS, campo `cups_printer` e limite del pannello di stampa "rapido" dei browser: [`docs/CUPS-STAMPA.md`](docs/CUPS-STAMPA.md). Non creare code CUPS duplicate per aggirare il limite del pannello (tentato e scartato il 2026-08-13: confonde l'elenco senza risolverlo).
 >
 > Diagnosi rapida se "non si attiva":
 > 1. La stampante è vista da USB? `lsusb | grep -i brother`
@@ -81,7 +72,7 @@ The app is a **PyQt6 system tray monitor** for Brother printers. It polls a prin
 
 ## ⚠️ Repository Pubblica — Sicurezza
 
-Questo progetto ha una **repository GitHub pubblica**. Rispettare sempre queste regole:
+Questo progetto ha una **repository GitHub pubblica**. Perché ogni commit e ogni file è visibile a chiunque, valgono queste regole:
 
 - **Non includere mai** chiavi API, token, password, credenziali o segreti nel codice o nei commit
 - Usare **variabili d'ambiente** per tutti i valori sensibili; il file `.env` non va mai committato
