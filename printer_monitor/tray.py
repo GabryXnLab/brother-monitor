@@ -18,7 +18,7 @@ LEVEL_CRIT = QSystemTrayIcon.MessageIcon.Critical
 
 def _make_icon(color: str) -> QIcon:
     """Genera un'icona SVG del colore dato usando il file esterno."""
-    icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Printer--Streamline-Plump.svg")
+    icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons", "printer-tray.svg")
     try:
         with open(icon_path, "r", encoding="utf-8") as f:
             svg_content = f.read()

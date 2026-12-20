@@ -43,7 +43,7 @@ sudo tee "$AUTOSTART_DIR/printer-monitor.desktop" > /dev/null << EOF
 Type=Application
 Name=Printer Monitor
 Exec=$BIN_PATH
-Icon=printer
+Icon=$INSTALL_DIR/printer_monitor/icons/printer-app.svg
 Comment=Monitoraggio stampanti di rete
 X-GNOME-Autostart-enabled=true
 X-KDE-autostart-enabled=true

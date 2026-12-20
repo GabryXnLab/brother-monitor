@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QGroupBox, QFormLayout, QHeaderView,
     QScrollArea, QFrame, QSizePolicy, QMessageBox,
 )
+from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, pyqtSignal
 
 from printer_monitor.config import AppConfig
@@ -48,6 +49,9 @@ class MainWindow(QMainWindow):
         self._printer_cfg = cfg.printers[0]
         self.setWindowTitle("Printer Monitor")
         self.setMinimumSize(520, 560)
+        icon_path = Path(__file__).resolve().parent / "icons" / "printer-app.svg"
+        if icon_path.is_file():
+            self.setWindowIcon(QIcon(str(icon_path)))
 
         root = QVBoxLayout()
         root.setContentsMargins(0, 0, 0, 0)
