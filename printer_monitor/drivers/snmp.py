@@ -8,7 +8,7 @@ from pysnmp.hlapi.v3arch.asyncio import (
     UdpTransportTarget, get_cmd,
 )
 
-from printer_monitor.drivers.base import PrinterData, PrinterDriver
+from printer_monitor.drivers.base import UNKNOWN_PCT, PrinterData, PrinterDriver
 
 # Standard Printer MIB v2 OIDs (RFC 3805)
 _OID_TONER_LEVEL    = "1.3.6.1.2.1.43.11.1.1.9.1.1"
@@ -16,20 +16,28 @@ _OID_TONER_MAX      = "1.3.6.1.2.1.43.11.1.1.8.1.1"
 _OID_DRUM_LEVEL     = "1.3.6.1.2.1.43.11.1.1.9.1.2"
 _OID_DRUM_MAX       = "1.3.6.1.2.1.43.11.1.1.8.1.2"
 _OID_PRINTER_STATUS = "1.3.6.1.2.1.25.3.5.1.1.1"
+_OID_DEVICE_STATUS  = "1.3.6.1.2.1.25.3.2.1.5.1"
 
 _ALL_OIDS = (_OID_TONER_LEVEL, _OID_TONER_MAX, _OID_DRUM_LEVEL, _OID_DRUM_MAX,
-             _OID_PRINTER_STATUS)
+             _OID_PRINTER_STATUS, _OID_DEVICE_STATUS)
 
 # hrPrinterStatus values
 _HR_STATUS = {3: "idle", 4: "printing", 5: "sleep"}
+_HR_OTHER = 1
+_DEVICE_RUNNING = 2    # hrDeviceStatus
 
 
 def _pct(level: int | None, max_val: int | None) -> int:
-    """Convert raw level/max to percentage. -1 max means unlimited (return 100)."""
-    if level is None or max_val is None:
-        return 0
-    if max_val <= 0:          # -1 = unlimited supply
+    """Convert raw level/max to percentage. -1 max means unlimited (return 100).
+
+    RFC 3805: level -2 is unknown, -3 is "some remaining": neither is a percentage.
+    """
+    if level is None or max_val is None or level in (-2, -3):
+        return UNKNOWN_PCT
+    if max_val == -1:         # -1 = unlimited supply
         return 100
+    if max_val <= 0 or level < 0:
+        return UNKNOWN_PCT
     return max(0, min(100, round(level * 100 / max_val)))
 
 
@@ -84,5 +92,11 @@ class SNMPDriver(PrinterDriver):
         data = PrinterData()
         data.toner_pct = _pct(values.get(_OID_TONER_LEVEL), values.get(_OID_TONER_MAX))
         data.drum_pct  = _pct(values.get(_OID_DRUM_LEVEL),  values.get(_OID_DRUM_MAX))
-        data.status    = _HR_STATUS.get(hr_status, "idle")
+        if hr_status in _HR_STATUS:
+            data.status = _HR_STATUS[hr_status]
+        elif hr_status == _HR_OTHER and values.get(_OID_DEVICE_STATUS) == _DEVICE_RUNNING:
+            data.status = "sleep"      # standby (RFC 2790)
+        else:
+            data.status = "error"
+            data.status_detail = "La stampante segnala un problema o uno stato sconosciuto"
         return data

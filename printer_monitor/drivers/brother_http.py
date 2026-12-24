@@ -1,13 +1,29 @@
 # printer_monitor/drivers/brother_http.py
 from __future__ import annotations
 import re
+import time
 
 import requests
 from bs4 import BeautifulSoup
 
-from printer_monitor.drivers.base import PrinterData, PrinterDriver
+from printer_monitor.drivers.base import UNKNOWN_PCT, PrinterData, PrinterDriver
 
-_TIMEOUT = 5
+_TIMEOUT = 5     # connessione e singola lettura
+_DEADLINE = 10   # intera risposta: _TIMEOUT da solo non ferma chi invia a gocce
+
+
+def _get(url: str, **kwargs) -> requests.Response:
+    deadline = time.monotonic() + _DEADLINE
+    resp = requests.get(url, timeout=_TIMEOUT, stream=True, **kwargs)
+    body = bytearray()
+    # Un byte alla volta: blocchi più grandi attenderebbero di riempirsi.
+    for chunk in resp.iter_content(chunk_size=1):
+        body += chunk
+        if time.monotonic() > deadline:
+            resp.close()
+            raise requests.exceptions.Timeout(f"risposta oltre {_DEADLINE} s")
+    resp._content = bytes(body)  # così resp.text funziona dopo lo streaming
+    return resp
 
 
 class BrotherHTTPDriver(PrinterDriver):
@@ -18,15 +34,11 @@ class BrotherHTTPDriver(PrinterDriver):
 
     def fetch(self) -> PrinterData:
         try:
-            info_resp = requests.get(
+            info_resp = _get(
                 f"{self.base_url}/general/information.html",
                 params={"kind": "item"},
-                timeout=_TIMEOUT,
             )
-            status_resp = requests.get(
-                f"{self.base_url}/general/status.html",
-                timeout=_TIMEOUT,
-            )
+            status_resp = _get(f"{self.base_url}/general/status.html")
             data = _parse_info(info_resp.text)
             _parse_status(status_resp.text, data)
             return data
@@ -35,7 +47,7 @@ class BrotherHTTPDriver(PrinterDriver):
 
 
 def _parse_info(html: str) -> PrinterData:
-    data = PrinterData()
+    data = PrinterData(toner_pct=UNKNOWN_PCT, drum_pct=UNKNOWN_PCT)
     soup = BeautifulSoup(html, "html.parser")
     text = soup.get_text(" ", strip=True)
 
@@ -58,7 +70,7 @@ def _parse_info(html: str) -> PrinterData:
     if pc:
         data.page_count = int(pc)
 
-    cov = _find(r"Average\s+Coverage[*\s]*([\d.]+)%")
+    cov = _find(r"Average\s+Coverage[*\s]*(\d+(?:\.\d+)?)%")
     if cov:
         data.avg_coverage = float(cov)
 

@@ -15,7 +15,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, pyqtSignal
 
 from printer_monitor.config import AppConfig
-from printer_monitor.drivers.base import PrinterData
+from printer_monitor.drivers.base import UNKNOWN_PCT, PrinterData
 from printer_monitor.widgets import CircularGauge
 
 AUTOSTART_PATH = Path.home() / ".config/autostart/printer-monitor.desktop"
@@ -462,8 +462,10 @@ class MainWindow(QMainWindow):
         for i, row in enumerate(rows):
             self.tbl_history.setItem(i, 0, QTableWidgetItem(row["timestamp"]))
             self.tbl_history.setItem(i, 1, QTableWidgetItem(row["status"]))
-            self.tbl_history.setItem(i, 2, QTableWidgetItem(str(row["toner_pct"])))
-            self.tbl_history.setItem(i, 3, QTableWidgetItem(str(row["drum_pct"])))
+            self.tbl_history.setItem(i, 2, QTableWidgetItem(
+                "—" if row["toner_pct"] == UNKNOWN_PCT else str(row["toner_pct"])))
+            self.tbl_history.setItem(i, 3, QTableWidgetItem(
+                "—" if row["drum_pct"] == UNKNOWN_PCT else str(row["drum_pct"])))
             self.tbl_history.setItem(i, 4, QTableWidgetItem(str(row["page_count"])))
 
     def _clear_history_requested(self) -> None:

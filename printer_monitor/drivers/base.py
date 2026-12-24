@@ -2,6 +2,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+# Livello toner/tamburo che la stampante non ha comunicato: non è né 0% né 100%.
+UNKNOWN_PCT = -1
+
+
+def format_pct(value: int) -> str:
+    return "—" if value == UNKNOWN_PCT else f"{value}%"
+
 
 @dataclass
 class PrinterData:

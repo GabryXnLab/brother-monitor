@@ -3,6 +3,8 @@ from PyQt6.QtWidgets import QWidget
 from PyQt6.QtCore import Qt, QRectF
 from PyQt6.QtGui import QPainter, QPen, QColor, QFont
 
+from printer_monitor.drivers.base import UNKNOWN_PCT, format_pct
+
 
 class CircularGauge(QWidget):
     """Widget circolare che mostra una percentuale con arco colorato."""
@@ -19,8 +21,13 @@ class CircularGauge(QWidget):
         self.setMinimumSize(150, 170)
 
     def set_value(self, value: int) -> None:
-        self._value = max(0, min(100, value))
+        if value != UNKNOWN_PCT:
+            value = max(0, min(100, value))
+        self._value = value
         self.update()
+
+    def _text(self) -> str:
+        return format_pct(self._value)
 
     def _arc_color(self) -> QColor:
         if self._value > 30:
@@ -60,7 +67,7 @@ class CircularGauge(QWidget):
         font.setPointSize(max(14, gauge_size // 8))
         font.setBold(True)
         painter.setFont(font)
-        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, f"{self._value}%")
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, self._text())
 
         # Label sotto l'arco
         font.setPointSize(10)

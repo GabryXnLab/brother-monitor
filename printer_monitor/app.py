@@ -24,7 +24,7 @@ def _make_driver(printer_cfg):
     if printer_cfg.driver == "brother_http":
         return BrotherHTTPDriver(base_url=printer_cfg.url)
     if printer_cfg.driver == "snmp":
-        from drivers.snmp import SNMPDriver
+        from printer_monitor.drivers.snmp import SNMPDriver
         return SNMPDriver(host=printer_cfg.host, community=printer_cfg.community)
     raise ValueError(f"Unknown driver: {printer_cfg.driver!r}")
 
@@ -43,12 +43,12 @@ def _check_notifications(tray: BrotherTray, data: PrinterData,
                     f"{printer_name} — errore",
                     f"Errore: {data.status_detail or 'sconosciuto'}", LEVEL_CRIT)
     if data.status not in ("offline", "error"):
-        if data.toner_pct < n.toner_threshold:
+        if 0 <= data.toner_pct < n.toner_threshold:
             tray.notify(f"{printer_name}:toner",
                         f"{printer_name} — toner in esaurimento",
                         f"Toner al {data.toner_pct}% — considera la sostituzione.",
                         LEVEL_WARN)
-        if data.drum_pct < n.drum_threshold:
+        if 0 <= data.drum_pct < n.drum_threshold:
             tray.notify(f"{printer_name}:drum",
                         f"{printer_name} — tamburo in esaurimento",
                         f"Tamburo all'{data.drum_pct}% — considera la sostituzione.",

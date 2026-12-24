@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QSystemTrayIcon, QMenu, QApplication
 from PyQt6.QtGui import QIcon, QPixmap, QColor, QPainter
 from PyQt6.QtCore import Qt
 
-from printer_monitor.drivers.base import PrinterData
+from printer_monitor.drivers.base import PrinterData, format_pct
 
 # UNUSED: verifica se eliminabile invece di cancellarla
 LEVEL_INFO = QSystemTrayIcon.MessageIcon.Information
@@ -127,19 +127,19 @@ class BrotherTray(QSystemTrayIcon):
                 status_str = _label.get(data.status, data.status)
                 self._printer_actions[i].setText(
                     f"● {cfg.name}  {status_str}  "
-                    f"T:{data.toner_pct}%  D:{data.drum_pct}%")
+                    f"T:{format_pct(data.toner_pct)}  D:{format_pct(data.drum_pct)}")
             if _priority.get(data.status, 0) > _priority.get(worst, 0):
                 worst = data.status
 
         if worst in ("error", "offline"):
             self.setIcon(self._icon_err)
-        elif any((d.toner_pct < 15 or d.drum_pct < 10) for d in data_list):
+        elif any((0 <= d.toner_pct < 15 or 0 <= d.drum_pct < 10) for d in data_list):
             self.setIcon(self._icon_warn)
         else:
             self.setIcon(self._icon_ok)
 
         # Build combined tooltip
-        lines = [f"{c.name}: T:{d.toner_pct}% D:{d.drum_pct}%"
+        lines = [f"{c.name}: T:{format_pct(d.toner_pct)} D:{format_pct(d.drum_pct)}"
                  for d, c in zip(data_list, printer_cfgs)]
         self.setToolTip("\n".join(lines))
 
