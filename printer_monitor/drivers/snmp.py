@@ -16,12 +16,15 @@ _OID_TONER_MAX      = "1.3.6.1.2.1.43.11.1.1.8.1.1"
 _OID_DRUM_LEVEL     = "1.3.6.1.2.1.43.11.1.1.9.1.2"
 _OID_DRUM_MAX       = "1.3.6.1.2.1.43.11.1.1.8.1.2"
 _OID_PRINTER_STATUS = "1.3.6.1.2.1.25.3.5.1.1.1"
+_OID_DEVICE_STATUS  = "1.3.6.1.2.1.25.3.2.1.5.1"
 
 _ALL_OIDS = (_OID_TONER_LEVEL, _OID_TONER_MAX, _OID_DRUM_LEVEL, _OID_DRUM_MAX,
-             _OID_PRINTER_STATUS)
+             _OID_PRINTER_STATUS, _OID_DEVICE_STATUS)
 
 # hrPrinterStatus values
 _HR_STATUS = {3: "idle", 4: "printing", 5: "sleep"}
+_HR_OTHER = 1
+_DEVICE_RUNNING = 2    # hrDeviceStatus
 
 
 def _pct(level: int | None, max_val: int | None) -> int:
@@ -89,5 +92,11 @@ class SNMPDriver(PrinterDriver):
         data = PrinterData()
         data.toner_pct = _pct(values.get(_OID_TONER_LEVEL), values.get(_OID_TONER_MAX))
         data.drum_pct  = _pct(values.get(_OID_DRUM_LEVEL),  values.get(_OID_DRUM_MAX))
-        data.status    = _HR_STATUS.get(hr_status, "idle")
+        if hr_status in _HR_STATUS:
+            data.status = _HR_STATUS[hr_status]
+        elif hr_status == _HR_OTHER and values.get(_OID_DEVICE_STATUS) == _DEVICE_RUNNING:
+            data.status = "sleep"      # standby (RFC 2790)
+        else:
+            data.status = "error"
+            data.status_detail = "La stampante segnala un problema o uno stato sconosciuto"
         return data
