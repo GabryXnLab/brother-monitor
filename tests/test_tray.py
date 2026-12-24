@@ -3,7 +3,8 @@ import time
 import pytest
 from unittest.mock import patch
 from printer_monitor.tray import BrotherTray, LEVEL_WARN
-from printer_monitor.drivers.base import PrinterData
+from printer_monitor.app import _check_notifications
+from printer_monitor.drivers.base import PrinterData, UNKNOWN_PCT
 from printer_monitor.main_window import MainWindow
 from printer_monitor.config import AppConfig, PrinterConfig
 
@@ -80,3 +81,15 @@ def test_notify_respects_debounce_timeout(tray):
         tray._last_notified["toner"] = time.monotonic() - 3601
         tray.notify("toner", "T", "M", LEVEL_WARN)
         assert mock_show.call_count == 2
+
+
+def test_unknown_levels_are_not_reported_as_low(tray):
+    data = PrinterData(status="idle", toner_pct=UNKNOWN_PCT, drum_pct=UNKNOWN_PCT)
+    cfg = PrinterConfig()
+    with patch.object(tray, "showMessage") as mock_show, \
+         patch.object(tray, "setIcon") as mock_icon:
+        _check_notifications(tray, data, cfg, cfg.name)
+        tray.update_all_statuses([data], [cfg])
+    mock_show.assert_not_called()
+    mock_icon.assert_called_once_with(tray._icon_ok)
+    assert "-1" not in tray.toolTip() and "—" in tray.toolTip()

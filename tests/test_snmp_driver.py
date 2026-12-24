@@ -5,6 +5,7 @@ import pytest
 from pyasn1.codec.ber import decoder, encoder
 from pysnmp.proto import api
 
+from printer_monitor.drivers.base import UNKNOWN_PCT
 from printer_monitor.drivers.snmp import SNMPDriver
 
 _TONER_LEVEL = "1.3.6.1.2.1.43.11.1.1.9.1.1"
@@ -111,3 +112,11 @@ def test_fetch_offline_on_exception(monkeypatch, exc):
 
     monkeypatch.setattr(driver, "_get_oids", _raise)
     assert driver.fetch().status == "offline"
+
+
+# RFC 3805: -2 = sconosciuto, -3 = "ne resta almeno un po'" (nessuna percentuale).
+@pytest.mark.parametrize("level,max_val", [(-3, -2), (-2, -2), (-2, 1000), (-3, 1000), (5, 0)])
+def test_fetch_unknown_toner_level_is_not_a_percentage(level, max_val):
+    data = _fetch({_TONER_LEVEL: level, _TONER_MAX: max_val, _HR_STATUS: 3})
+    assert data.toner_pct == UNKNOWN_PCT
+    assert data.drum_pct == UNKNOWN_PCT  # OID assenti

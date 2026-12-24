@@ -43,12 +43,12 @@ def _check_notifications(tray: BrotherTray, data: PrinterData,
                     f"{printer_name} — errore",
                     f"Errore: {data.status_detail or 'sconosciuto'}", LEVEL_CRIT)
     if data.status not in ("offline", "error"):
-        if data.toner_pct < n.toner_threshold:
+        if 0 <= data.toner_pct < n.toner_threshold:
             tray.notify(f"{printer_name}:toner",
                         f"{printer_name} — toner in esaurimento",
                         f"Toner al {data.toner_pct}% — considera la sostituzione.",
                         LEVEL_WARN)
-        if data.drum_pct < n.drum_threshold:
+        if 0 <= data.drum_pct < n.drum_threshold:
             tray.notify(f"{printer_name}:drum",
                         f"{printer_name} — tamburo in esaurimento",
                         f"Tamburo all'{data.drum_pct}% — considera la sostituzione.",

@@ -8,7 +8,7 @@ from pysnmp.hlapi.v3arch.asyncio import (
     UdpTransportTarget, get_cmd,
 )
 
-from printer_monitor.drivers.base import PrinterData, PrinterDriver
+from printer_monitor.drivers.base import UNKNOWN_PCT, PrinterData, PrinterDriver
 
 # Standard Printer MIB v2 OIDs (RFC 3805)
 _OID_TONER_LEVEL    = "1.3.6.1.2.1.43.11.1.1.9.1.1"
@@ -25,11 +25,16 @@ _HR_STATUS = {3: "idle", 4: "printing", 5: "sleep"}
 
 
 def _pct(level: int | None, max_val: int | None) -> int:
-    """Convert raw level/max to percentage. -1 max means unlimited (return 100)."""
-    if level is None or max_val is None:
-        return 0
-    if max_val <= 0:          # -1 = unlimited supply
+    """Convert raw level/max to percentage. -1 max means unlimited (return 100).
+
+    RFC 3805: level -2 is unknown, -3 is "some remaining": neither is a percentage.
+    """
+    if level is None or max_val is None or level in (-2, -3):
+        return UNKNOWN_PCT
+    if max_val == -1:         # -1 = unlimited supply
         return 100
+    if max_val <= 0 or level < 0:
+        return UNKNOWN_PCT
     return max(0, min(100, round(level * 100 / max_val)))
 
 

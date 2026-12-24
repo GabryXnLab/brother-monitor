@@ -1,5 +1,6 @@
 # tests/test_widgets.py
 from PyQt6.QtGui import QColor
+from printer_monitor.drivers.base import UNKNOWN_PCT
 from printer_monitor.widgets import CircularGauge
 
 
@@ -52,3 +53,11 @@ def test_gauge_renders_without_crash(qtbot):
     gauge.set_value(88)
     gauge.show()
     gauge.update()
+
+
+def test_gauge_unknown_value_is_not_clamped_to_zero(qtbot):
+    gauge = CircularGauge("Toner")
+    qtbot.addWidget(gauge)
+    gauge.set_value(UNKNOWN_PCT)
+    assert gauge._value == UNKNOWN_PCT
+    assert gauge._text() == "—"

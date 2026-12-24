@@ -3,7 +3,7 @@ import pytest
 from PyQt6.QtWidgets import QTabWidget
 from printer_monitor.config import AppConfig, PrinterConfig
 from printer_monitor.main_window import MainWindow
-from printer_monitor.drivers.base import PrinterData
+from printer_monitor.drivers.base import PrinterData, UNKNOWN_PCT
 
 
 @pytest.fixture
@@ -84,3 +84,10 @@ def test_close_hides_window_not_quit(window, qtbot):
     assert window.isVisible()
     window.close()
     assert not window.isVisible()
+
+
+def test_unknown_level_in_history_shows_dash(window):
+    window.update_history([{"timestamp": "t", "status": "idle", "toner_pct": UNKNOWN_PCT,
+                            "drum_pct": 0, "page_count": 1}])
+    assert window.tbl_history.item(0, 2).text() == "—"
+    assert window.tbl_history.item(0, 3).text() == "0"

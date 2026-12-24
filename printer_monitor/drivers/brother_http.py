@@ -5,7 +5,7 @@ import re
 import requests
 from bs4 import BeautifulSoup
 
-from printer_monitor.drivers.base import PrinterData, PrinterDriver
+from printer_monitor.drivers.base import UNKNOWN_PCT, PrinterData, PrinterDriver
 
 _TIMEOUT = 5
 
@@ -35,7 +35,7 @@ class BrotherHTTPDriver(PrinterDriver):
 
 
 def _parse_info(html: str) -> PrinterData:
-    data = PrinterData()
+    data = PrinterData(toner_pct=UNKNOWN_PCT, drum_pct=UNKNOWN_PCT)
     soup = BeautifulSoup(html, "html.parser")
     text = soup.get_text(" ", strip=True)
 

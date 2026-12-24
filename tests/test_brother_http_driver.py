@@ -3,7 +3,7 @@ import pytest
 import requests
 from unittest.mock import patch, MagicMock
 from printer_monitor.drivers.brother_http import BrotherHTTPDriver, _parse_info, _parse_status
-from printer_monitor.drivers.base import PrinterData
+from printer_monitor.drivers.base import PrinterData, UNKNOWN_PCT
 from tests.conftest import INFO_HTML_FIXTURE, STATUS_HTML_OK, STATUS_HTML_IDLE, STATUS_HTML_ERROR
 
 
@@ -100,3 +100,9 @@ def test_parse_info_malformed_coverage_does_not_raise(value):
     data = _parse_info(f"<p>Average Coverage {value}% Page Counter 12</p>")
     assert data.avg_coverage == 0.0
     assert data.page_count == 12
+
+
+def test_parse_info_missing_levels_are_unknown_not_zero():
+    data = _parse_info("<html><body>Service Unavailable</body></html>")
+    assert data.toner_pct == UNKNOWN_PCT
+    assert data.drum_pct == UNKNOWN_PCT
