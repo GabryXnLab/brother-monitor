@@ -1,7 +1,12 @@
 # tests/test_brother_http_driver.py
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import pytest
 import requests
 from unittest.mock import patch, MagicMock
+from printer_monitor.drivers import brother_http
 from printer_monitor.drivers.brother_http import BrotherHTTPDriver, _parse_info, _parse_status
 from printer_monitor.drivers.base import PrinterData, UNKNOWN_PCT
 from tests.conftest import INFO_HTML_FIXTURE, STATUS_HTML_OK, STATUS_HTML_IDLE, STATUS_HTML_ERROR
@@ -106,3 +111,35 @@ def test_parse_info_missing_levels_are_unknown_not_zero():
     data = _parse_info("<html><body>Service Unavailable</body></html>")
     assert data.toner_pct == UNKNOWN_PCT
     assert data.drum_pct == UNKNOWN_PCT
+
+
+class _DripHandler(BaseHTTPRequestHandler):
+    """Risponde un byte ogni 0,1 s: ogni lettura rientra nel timeout, il totale no."""
+
+    def do_GET(self):
+        self.send_response(200)
+        body = b'<span class="moni moniOk">x</span>'
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            for i in range(len(body)):
+                # ermetico: serve tempo reale per simulare la risposta a gocce su loopback
+                time.sleep(0.1)
+                self.wfile.write(body[i:i + 1])
+        except OSError:
+            pass  # il client ha chiuso alla scadenza
+
+    def log_message(self, *args):
+        pass
+
+
+def test_fetch_gives_up_on_dripping_response(monkeypatch):
+    monkeypatch.setattr(brother_http, "_DEADLINE", 0.5, raising=False)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _DripHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        data = BrotherHTTPDriver(f"http://127.0.0.1:{server.server_port}").fetch()
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert data.status == "offline"
