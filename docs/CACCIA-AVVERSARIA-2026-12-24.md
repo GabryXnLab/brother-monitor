@@ -1,3 +1,4 @@
+<!-- Resoconto della caccia avversaria del 2026-12-24: cosa è cambiato, cosa NON è verificato (nessuna stampante vera), cosa resta aperto. -->
 # Caccia avversaria: risposte malformate, scadenze, stati «buoni» falsi
 
 Base: `master` @ 97cfc02 (`origin/main` non esiste). Nessun ramo in corso né handoff nel repo.
