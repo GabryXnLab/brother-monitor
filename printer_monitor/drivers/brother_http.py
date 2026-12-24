@@ -58,7 +58,7 @@ def _parse_info(html: str) -> PrinterData:
     if pc:
         data.page_count = int(pc)
 
-    cov = _find(r"Average\s+Coverage[*\s]*([\d.]+)%")
+    cov = _find(r"Average\s+Coverage[*\s]*(\d+(?:\.\d+)?)%")
     if cov:
         data.avg_coverage = float(cov)
 

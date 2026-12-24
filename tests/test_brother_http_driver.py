@@ -93,3 +93,10 @@ def test_fetch_returns_offline_on_connection_error():
         data = driver.fetch()
     assert data.status == "offline"
     assert data.toner_pct == 0
+
+
+@pytest.mark.parametrize("value", [".", "8.2.6"])
+def test_parse_info_malformed_coverage_does_not_raise(value):
+    data = _parse_info(f"<p>Average Coverage {value}% Page Counter 12</p>")
+    assert data.avg_coverage == 0.0
+    assert data.page_count == 12
